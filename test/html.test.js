@@ -80,3 +80,15 @@ test('bit display is optional and XOR operands use the executed round key',()=>{
   assert.match(ui,/decrypt \? s.before : s.afterP/);
   assert.match(ui,/renderSteps\(steps, rks, true\)/);
 });
+
+test('edits clear only the generated counterpart, not a manual value', () => {
+  assert.match(ui, /ctEl\.value = ToySPN\.numToHex16\(ct\);\s*generatedField = ctEl/);
+  assert.match(ui, /ptEl\.value = ToySPN\.numToHex16\(pt\);\s*generatedField = ptEl/);
+  assert.match(ui, /generatedField !== input\) generatedField\.value = '';\s*generatedField = null/);
+  assert.match(ui, /ptEl\.value = '1234';\s*generatedField = null/);
+});
+
+test('IME edit invalidation uses the same scope as ordinary input', () => {
+  assert.equal((ui.match(/invalidate\(compositionScope\(event\.target\)\)/g) || []).length, 2);
+  assert.match(ui, /\['pt', 'ct'\].*'crypto'.*'trials'.*'analysis'/);
+});

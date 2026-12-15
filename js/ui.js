@@ -84,13 +84,14 @@
   const ensureCommitted = () => {
     if (composing) throw Object.assign(new Error('composing'), { code: 'composing' });
   };
-  document.addEventListener('compositionstart', () => {
+  const compositionScope = target => ['pt', 'ct'].includes(target.id) ? 'crypto' : target.id === 'trials' ? 'analysis' : 'all';
+  document.addEventListener('compositionstart', event => {
     composing = true;
-    invalidate();
+    invalidate(compositionScope(event.target));
   });
-  document.addEventListener('compositionend', () => {
+  document.addEventListener('compositionend', event => {
     composing = false;
-    invalidate();
+    invalidate(compositionScope(event.target));
   });
 
   // Tabs
@@ -570,6 +571,7 @@
 
   // --- Crypto actions ---
   const ptEl = $('#pt'), ctEl = $('#ct'), cryptoStatus = $('#crypto-status');
+  let generatedField = null;
   const stepsEl = $('#steps');
 
   const readInteger = (input, min, max, code) => {
@@ -681,6 +683,7 @@
       const steps = [];
       const ct = ToySPN.encryptBlock(pt, S, P, rks, steps);
       ctEl.value = ToySPN.numToHex16(ct);
+      generatedField = ctEl;
       renderSteps(steps, rks);
       showCryptoState('complete');
       M.text(cryptoStatus, '暗号化完了 ✅');
@@ -702,6 +705,7 @@
       const steps = [];
       const pt = ToySPN.decryptBlock(ct, invS, invP, rks, steps);
       ptEl.value = ToySPN.numToHex16(pt);
+      generatedField = ptEl;
       renderSteps(steps, rks, true);
       showCryptoState('complete');
       M.text(cryptoStatus, '復号完了 ✅');
@@ -723,6 +727,7 @@
     onSBoxChange();
     onPLayerChange();
     ptEl.value = '1234';
+    generatedField = null;
     mkeyEl.value = 'C0DE';
     roundsEl.value = 8;
     ctEl.value = '';
@@ -741,7 +746,12 @@
   const canvas = $('#chart');
   const summary = $('#avalanche-summary');
   [roundsEl, mkeyEl].forEach(input => input.addEventListener('input', () => invalidate()));
-  [ptEl, ctEl].forEach(input => input.addEventListener('input', () => invalidate('crypto')));
+  [ptEl, ctEl].forEach(input => input.addEventListener('input', () => {
+    // Clear only derived values. Editing a generated field makes it user input.
+    if (generatedField && generatedField !== input) generatedField.value = '';
+    generatedField = null;
+    invalidate('crypto');
+  }));
   trialsEl.addEventListener('input', () => invalidate('analysis'));
 
   const analyzeAvalancheResult = (avg, hist, trials) => {
